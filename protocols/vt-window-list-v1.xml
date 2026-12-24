@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="vt_window_list_v1">
+  <interface name="vt_window_list_v1" version="1">
+    <description summary="observe mapped windows without managing them">
+      The list is available to trusted clients. Subscribe once to receive
+      the initial snapshot and subsequent changes. Window creation, identity
+      and closure are always reported. Other fields are sent only when
+      selected, including in the initial snapshot.
+    </description>
+    <enum name="event_mask" bitfield="true">
+      <entry name="metadata" value="1"/>
+      <entry name="geometry" value="2"/>
+      <entry name="state" value="4"/>
+      <entry name="focus" value="8"/>
+    </enum>
+    <enum name="error">
+      <entry name="invalid_mask" value="0"/>
+      <entry name="already_subscribed" value="1"/>
+    </enum>
+    <request name="destroy" type="destructor"/>
+    <request name="subscribe">
+      <arg name="events" type="uint" enum="event_mask"/>
+    </request>
+    <event name="window">
+      <arg name="window" type="new_id" interface="vt_window_info_v1"/>
+      <arg name="identifier" type="string" summary="opaque ID shared with the shell and foreign toplevel list"/>
+    </event>
+    <event name="focused">
+      <arg name="window" type="object" interface="vt_window_info_v1" allow-null="true"/>
+    </event>
+    <event name="done">
+      <description summary="initial snapshot complete"/>
+    </event>
+  </interface>
+
+  <interface name="vt_window_info_v1" version="1">
+    <description summary="read-only information for one mapping">
+      Destroy the handle after closed. A remap creates a new handle and ID.
+    </description>
+    <enum name="mode">
+      <entry name="normal" value="0"/>
+      <entry name="maximized" value="1"/>
+      <entry name="fullscreen" value="2"/>
+    </enum>
+    <request name="destroy" type="destructor"/>
+    <event name="metadata">
+      <arg name="app_id" type="string"/>
+      <arg name="title" type="string"/>
+    </event>
+    <event name="geometry">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+    <event name="state">
+      <arg name="mode" type="uint" enum="mode"/>
+      <arg name="minimized" type="uint"/>
+    </event>
+    <event name="ready">
+      <description summary="initial fields for this window have been sent"/>
+    </event>
+    <event name="closed"/>
+  </interface>
+</protocol>
