@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_shell_v1">
-  <interface name="vt_shell_v1" version="4">
+  <interface name="vt_shell_v1" version="5">
     <description summary="manage Vortex windows">
       One shell manages the session. Binding enumerates mapped toplevels,
       including minimized ones. A replacement shell receives the current
@@ -164,7 +164,7 @@
     </event>
   </interface>
 
-  <interface name="vt_shell_window_v1" version="4">
+  <interface name="vt_shell_window_v1" version="5">
     <description summary="one mapped toplevel">
       Coordinates refer to the top left of XDG window geometry in global
       logical pixels. Position, size and mode each retain their last request
@@ -300,6 +300,19 @@
       <arg name="y" type="int"/>
       <arg name="width" type="int"/>
       <arg name="height" type="int"/>
+    </request>
+    <request name="set_opaque_region" since="5">
+      <description summary="override the toplevel's opaque coverage">
+        The region is copied on request and applied on the next shell
+        commit. It replaces the toplevel's coverage on tracked outputs.
+        Coordinates are logical pixels relative to the top left of XDG
+        window geometry. The region may extend beyond the window. Include
+        only pixels that completely hide the content behind them.
+        An empty region contributes no coverage. Null restores the
+        application's coverage. Subsurfaces and popups retain their own
+        coverage. Occlusion overrides and projections take precedence.
+      </description>
+      <arg name="region" type="object" interface="wl_region" allow-null="true"/>
     </request>
   </interface>
   <interface name="vt_shell_pointer_binding_v1" version="1">
