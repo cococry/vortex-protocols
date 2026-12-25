@@ -274,20 +274,19 @@
       </description>
       <arg name="stream" type="new_id" interface="vt_surface_stream_v1"/>
     </request>
-    <request name="set_effects" since="4">
-      <description summary="describe the window's damage dependencies">
-        Staged until the shell commit. Padding extends the window's
-        decoration bounds in logical pixels. A nonzero blur radius makes
-        the window sample the backdrop within this many logical pixels
-        of its bounds. The compositor conservatively expands underlying
-        damage and does not count the blurred area as opaque.
-        Set unfiltered to one for previews or custom visibility. This
-        delivers all content and disables occlusion for this window tree.
-        Without a projection, unfiltered content damages the whole output.
+    <enum name="occlusion" bitfield="true" since="4">
+      <entry name="normal" value="0" summary="use ordinary scene visibility"/>
+      <entry name="no_coverage" value="1" summary="do not hide surfaces behind this tree"/>
+      <entry name="unfiltered" value="2" summary="always deliver this tree's content"/>
+    </enum>
+    <request name="set_occlusion" since="4">
+      <description summary="override the window tree's visibility rules">
+        Staged until the shell commit. No coverage keeps underlying
+        changes visible. Unfiltered also bypasses visibility filtering
+        for this tree and damages the entire output unless projected
+        bounds are supplied. Zero restores normal visibility.
       </description>
-      <arg name="padding" type="uint"/>
-      <arg name="blur_radius" type="uint"/>
-      <arg name="unfiltered" type="uint"/>
+      <arg name="flags" type="uint" enum="occlusion"/>
     </request>
     <request name="set_projection" since="4">
       <description summary="supply conservative bounds for custom geometry">
