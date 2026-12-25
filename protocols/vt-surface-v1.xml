@@ -61,6 +61,8 @@
   <interface name="vt_surface_buffer_v1" version="1">
     <description summary="one read-only buffer lease">
       Never write to the supplied storage. DMA-BUFs are shared directly.
+      The same DMA-BUF storage ID can recur across frames. Cache imports
+      by ID, but only sample the storage while holding a current lease.
       Wait for the acquire fence if supplied and finish all reads before
       releasing the lease. SHM content is a sealed snapshot. The format is
       a DRM fourcc for DMA-BUF and a wl_shm format for SHM.
@@ -76,6 +78,8 @@
       <arg name="format" type="uint"/>
       <arg name="modifier_hi" type="uint"/>
       <arg name="modifier_lo" type="uint"/>
+      <arg name="storage_hi" type="uint" summary="upper half of the session-local storage ID"/>
+      <arg name="storage_lo" type="uint" summary="lower half of the session-local storage ID"/>
     </event>
     <event name="plane">
       <arg name="fd" type="fd"/>
