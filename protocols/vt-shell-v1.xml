@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_shell_v1">
-  <interface name="vt_shell_v1" version="2">
+  <interface name="vt_shell_v1" version="3">
     <description summary="manage Vortex windows">
       One shell manages the session. Binding enumerates mapped toplevels,
       including minimized ones. A replacement shell receives the current
@@ -20,6 +20,7 @@
       <entry name="invalid_mode" value="3"/>
       <entry name="invalid_binding" value="4"/>
       <entry name="duplicate_binding" value="5"/>
+      <entry name="role" value="6" since="3"/>
     </enum>
     <enum name="modifier" bitfield="true">
       <entry name="none" value="0"/>
@@ -66,9 +67,64 @@
       </description>
       <arg name="serial" type="uint"/>
     </event>
+    <event name="output" since="3">
+      <description summary="one output available for custom composition">
+        Sent for each output before the initial done and on hotplug.
+      </description>
+      <arg name="output" type="new_id" interface="vt_shell_output_v1"/>
+    </event>
+    <event name="pointer_motion" since="3">
+      <description summary="pointer in global logical coordinates">
+        Sent on motion over a custom output. The shell can use its own
+        transforms to hit test and select keyboard focus.
+      </description>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+      <arg name="time" type="uint"/>
+    </event>
+    <event name="pointer_leave" since="3"/>
   </interface>
 
-  <interface name="vt_shell_window_v1" version="2">
+  <interface name="vt_shell_output_v1" version="1">
+    <description summary="present a shell-composited frame on one output">
+      Only the active shell receives these objects. The shell supplies a
+      wl_surface with a full-size buffer, using regular Wayland buffer
+      attachment, damage, release and synchronization. The first non-null
+      buffer replaces the ordinary scene on this output. A null buffer or
+      destruction restores the scene. The cursor and session lock remain
+      under compositor control. A wallpaper retains its separate role.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <request name="set_surface">
+      <description summary="assign the output role to an unused surface">
+        Assign once, before attaching a buffer. Use the physical pixel size
+        from configure. A surface can only serve one output.
+      </description>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+    <request name="request_frame">
+      <description summary="request one animation tick">
+        Requests coalesce until frame. This does not require new content
+        and does not start a repeating timer.
+      </description>
+    </request>
+    <event name="configure">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int" summary="logical width"/>
+      <arg name="height" type="int" summary="logical height"/>
+      <arg name="pixel_width" type="uint"/>
+      <arg name="pixel_height" type="uint"/>
+    </event>
+    <event name="frame">
+      <arg name="time" type="uint" summary="presentation time in milliseconds"/>
+    </event>
+    <event name="removed">
+      <description summary="output gone, destroy this handle"/>
+    </event>
+  </interface>
+
+  <interface name="vt_shell_window_v1" version="3">
     <description summary="one mapped toplevel">
       Coordinates refer to the top left of XDG window geometry in global
       logical pixels. Position, size and mode each retain their last request
@@ -171,6 +227,13 @@
       <arg name="app_id" type="string"/>
       <arg name="title" type="string"/>
     </event>
+    <request name="get_surfaces" since="3">
+      <description summary="subscribe to the mapped surface tree">
+        The stream belongs to this window handle. Destroy it to unsubscribe.
+        Closing the window ends the stream. Buffer access is read-only.
+      </description>
+      <arg name="stream" type="new_id" interface="vt_surface_stream_v1"/>
+    </request>
   </interface>
   <interface name="vt_shell_pointer_binding_v1" version="1">
     <description summary="button events reserved for the shell">

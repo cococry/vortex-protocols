@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="vt_surface_v1">
+  <interface name="vt_surface_stream_v1" version="1">
+    <description summary="read-only content of one mapped window">
+      Created from a shell window or a trusted window list handle. The
+      initial snapshot and later changes include mapped subsurfaces and
+      popups. Destroying the stream ends all views. Existing buffer leases
+      remain valid until released.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <event name="surface">
+      <arg name="view" type="new_id" interface="vt_surface_view_v1"/>
+      <arg name="parent" type="object" interface="vt_surface_view_v1" allow-null="true"/>
+      <arg name="role" type="uint" enum="vt_surface_view_v1.role"/>
+    </event>
+  </interface>
+  <interface name="vt_surface_view_v1" version="1">
+    <enum name="role">
+      <entry name="toplevel" value="0"/>
+      <entry name="subsurface" value="1"/>
+      <entry name="popup" value="2"/>
+    </enum>
+    <request name="destroy" type="destructor"/>
+    <request name="ack">
+      <description summary="allow the next update">
+        Acknowledge receipt of a frame independently of releasing its
+        buffer. While waiting, the server retains only the latest content
+        and combines damage.
+      </description>
+    </request>
+    <event name="geometry">
+      <description summary="logical surface rectangle relative to the window"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="order" type="uint" summary="back to front within the window"/>
+    </event>
+    <event name="mapping">
+      <description summary="source rectangle in transformed buffer pixels"/>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+      <arg name="width" type="fixed"/>
+      <arg name="height" type="fixed"/>
+      <arg name="transform" type="uint" enum="wl_output.transform"/>
+      <arg name="alpha" type="uint" summary="UINT32_MAX is opaque"/>
+    </event>
+    <event name="frame">
+      <description summary="new content or damage on a reused buffer">
+        The buffer description precedes ready on the new object. Acknowledge
+        after receiving ready. Damage is in buffer pixels.
+      </description>
+      <arg name="buffer" type="new_id" interface="vt_surface_buffer_v1"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+    <event name="closed"/>
+  </interface>
+  <interface name="vt_surface_buffer_v1" version="1">
+    <description summary="one read-only buffer lease">
+      Never write to the supplied storage. DMA-BUFs are shared directly.
+      Wait for the acquire fence if supplied and finish all reads before
+      releasing the lease. SHM content is a sealed snapshot. The format is
+      a DRM fourcc for DMA-BUF and a wl_shm format for SHM.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <request name="release_fence">
+      <description summary="add a sync file for outstanding GPU reads"/>
+      <arg name="fence" type="fd"/>
+    </request>
+    <event name="dmabuf">
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="format" type="uint"/>
+      <arg name="modifier_hi" type="uint"/>
+      <arg name="modifier_lo" type="uint"/>
+    </event>
+    <event name="plane">
+      <arg name="fd" type="fd"/>
+      <arg name="offset" type="uint"/>
+      <arg name="stride" type="uint"/>
+    </event>
+    <event name="shm">
+      <arg name="fd" type="fd"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="stride" type="uint"/>
+      <arg name="format" type="uint"/>
+      <arg name="size" type="uint"/>
+    </event>
+    <event name="acquire_fence">
+      <arg name="fence" type="fd"/>
+    </event>
+    <event name="ready"/>
+  </interface>
+</protocol>
