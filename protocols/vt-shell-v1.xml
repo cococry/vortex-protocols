@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_shell_v1">
-  <interface name="vt_shell_v1" version="3">
+  <interface name="vt_shell_v1" version="4">
     <description summary="manage Vortex windows">
       One shell manages the session. Binding enumerates mapped toplevels,
       including minimized ones. A replacement shell receives the current
@@ -71,7 +71,8 @@
       <description summary="one output available for custom composition">
         Sent for each output before the initial done and on hotplug.
       </description>
-      <arg name="output" type="new_id" interface="vt_shell_output_v1"/>
+      <arg name="output" type="new_id" interface="vt_shell_output_v1"
+           summary="version 2 for shell version 4, otherwise version 1"/>
     </event>
     <event name="pointer_motion" since="3">
       <description summary="pointer in global logical coordinates">
@@ -85,7 +86,7 @@
     <event name="pointer_leave" since="3"/>
   </interface>
 
-  <interface name="vt_shell_output_v1" version="1">
+  <interface name="vt_shell_output_v1" version="2">
     <description summary="present a shell-composited frame on one output">
       Only the active shell receives these objects. The shell supplies a
       wl_surface with a full-size buffer, using regular Wayland buffer
@@ -122,9 +123,48 @@
     <event name="removed">
       <description summary="output gone, destroy this handle"/>
     </event>
+    <request name="track_damage" since="2">
+      <description summary="use the desktop scene for damage and visibility">
+        Enable before the first output surface commit. While this output
+        displays a shell frame, the compositor tracks the ordinary desktop
+        separately from presentation. It sends a full initial update and
+        then only changed regions. With all outputs tracked, shell streams
+        defer occluded content until exposed. Window list streams are
+        independent. A shell may opt a window out of occlusion.
+      </description>
+    </request>
+    <request name="damage" since="2">
+      <description summary="add shell damage in output pixels">
+        Clip to the output and accumulate with desktop damage. Use this
+        for shell-owned content, animations or an effect with unknown bounds.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </request>
+    <request name="ack_damage" since="2">
+      <description summary="acknowledge the batch drawn in the next commit">
+        Send before committing the output surface. Only the matching
+        serial is consumed, and only on a full-size buffer attachment.
+        Newer changes remain pending. A null buffer ends the current
+        sequence. A reconfiguration can supersede an outstanding batch.
+      </description>
+      <arg name="serial" type="uint"/>
+    </request>
+    <event name="damage" since="2">
+      <description summary="one batch of changed output pixels">
+        Each rectangle is four native-endian signed 32-bit integers in
+        x, y, width, height order. The origin is the output's top left.
+        One batch remains outstanding until acknowledged. Subsequent
+        changes accumulate separately. Serial zero is reserved.
+      </description>
+      <arg name="serial" type="uint"/>
+      <arg name="rectangles" type="array"/>
+    </event>
   </interface>
 
-  <interface name="vt_shell_window_v1" version="3">
+  <interface name="vt_shell_window_v1" version="4">
     <description summary="one mapped toplevel">
       Coordinates refer to the top left of XDG window geometry in global
       logical pixels. Position, size and mode each retain their last request
@@ -233,6 +273,34 @@
         Closing the window ends the stream. Buffer access is read-only.
       </description>
       <arg name="stream" type="new_id" interface="vt_surface_stream_v1"/>
+    </request>
+    <request name="set_effects" since="4">
+      <description summary="describe the window's damage dependencies">
+        Staged until the shell commit. Padding extends the window's
+        decoration bounds in logical pixels. A nonzero blur radius makes
+        the window sample the backdrop within this many logical pixels
+        of its bounds. The compositor conservatively expands underlying
+        damage and does not count the blurred area as opaque.
+        Set unfiltered to one for previews or custom visibility. This
+        delivers all content and disables occlusion for this window tree.
+        Without a projection, unfiltered content damages the whole output.
+      </description>
+      <arg name="padding" type="uint"/>
+      <arg name="blur_radius" type="uint"/>
+      <arg name="unfiltered" type="uint"/>
+    </request>
+    <request name="set_projection" since="4">
+      <description summary="supply conservative bounds for custom geometry">
+        Staged until the shell commit. Bounds cover the entire projected
+        window tree in global logical pixels. Any change to that tree
+        damages these bounds. Moving the projection damages both bounds.
+        A projection implies unfiltered content. Zero width or height
+        clears the projection. This does not change application geometry.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
     </request>
   </interface>
   <interface name="vt_shell_pointer_binding_v1" version="1">
