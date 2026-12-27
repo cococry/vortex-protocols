@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_surface_v1">
-  <interface name="vt_surface_stream_v1" version="1">
+  <interface name="vt_surface_stream_v1" version="3">
     <description summary="read-only content of one mapped window">
       Created from a shell window or a trusted window list handle. The
       initial snapshot and later changes include mapped subsurfaces and
@@ -14,7 +14,7 @@
       <arg name="role" type="uint" enum="vt_surface_view_v1.role"/>
     </event>
   </interface>
-  <interface name="vt_surface_view_v1" version="1">
+  <interface name="vt_surface_view_v1" version="3">
     <enum name="role">
       <entry name="toplevel" value="0"/>
       <entry name="subsurface" value="1"/>
@@ -57,6 +57,20 @@
       <arg name="height" type="int"/>
     </event>
     <event name="closed"/>
+    <event name="opaque" since="2">
+      <description summary="opacity of the mapped content in the following frame">
+        True if the full mapped surface is opaque at unit surface alpha.
+        The initial value is false. Changes precede the frame they describe.
+      </description>
+      <arg name="value" type="uint" summary="zero or one"/>
+    </event>
+    <request name="refresh" since="3">
+      <description summary="request the current content for a repaint">
+        Send a frame even if the surface has not changed. A frame already
+        awaiting acknowledgement satisfies this request. The view may
+        close before delivery.
+      </description>
+    </request>
   </interface>
   <interface name="vt_surface_buffer_v1" version="1">
     <description summary="one read-only buffer lease">

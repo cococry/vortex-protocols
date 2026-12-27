@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_shell_v1">
-  <interface name="vt_shell_v1" version="5">
+  <interface name="vt_shell_v1" version="7">
     <description summary="manage Vortex windows">
       One shell manages the session. Binding enumerates mapped toplevels,
       including minimized ones. A replacement shell receives the current
@@ -164,7 +164,7 @@
     </event>
   </interface>
 
-  <interface name="vt_shell_window_v1" version="5">
+  <interface name="vt_shell_window_v1" version="7">
     <description summary="one mapped toplevel">
       Coordinates refer to the top left of XDG window geometry in global
       logical pixels. Position, size and mode each retain their last request
@@ -271,6 +271,8 @@
       <description summary="subscribe to the mapped surface tree">
         The stream belongs to this window handle. Destroy it to unsubscribe.
         Closing the window ends the stream. Buffer access is read-only.
+        Version 6 supplies version 2 streams and views. Version 7 supplies
+        version 3, which allows the shell to request unchanged content.
       </description>
       <arg name="stream" type="new_id" interface="vt_surface_stream_v1"/>
     </request>
