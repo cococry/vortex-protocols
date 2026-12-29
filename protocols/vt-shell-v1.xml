@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_shell_v1">
-  <interface name="vt_shell_v1" version="7">
+  <interface name="vt_shell_v1" version="8">
     <description summary="manage Vortex windows">
       One shell manages the session. Binding enumerates mapped toplevels,
       including minimized ones. A replacement shell receives the current
@@ -86,7 +86,7 @@
     <event name="pointer_leave" since="3"/>
   </interface>
 
-  <interface name="vt_shell_output_v1" version="2">
+  <interface name="vt_shell_output_v1" version="3">
     <description summary="present a shell-composited frame on one output">
       Only the active shell receives these objects. The shell supplies a
       wl_surface with a full-size buffer, using regular Wayland buffer
@@ -162,9 +162,59 @@
       <arg name="serial" type="uint"/>
       <arg name="rectangles" type="array"/>
     </event>
+    <request name="get_buffers" since="3">
+      <description summary="allocate a private set of output targets">
+        Available with vt_shell_v1 version 8. Request once per output size.
+        These are ordinary wl_buffers owned by the shell. Attach them to
+        the output surface, wait for release before reuse and destroy them
+        when replacing the set. Allocation can fail on any output.
+      </description>
+      <arg name="set" type="new_id" interface="vt_shell_buffers_v1"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+    </request>
+    <request name="set_render_fence" since="3">
+      <description summary="set a sync file for the next output surface commit">
+        The next commit must attach a DMA-BUF. Do not combine with other
+        explicit synchronization mechanisms.
+      </description>
+      <arg name="fence" type="fd"/>
+    </request>
+    <request name="present" since="3">
+      <description summary="replace only the output image for a damage batch">
+        After an initial full-size commit, replace only the current output
+        image with a full-size DMA-BUF and a sync file. This implicitly
+        acknowledges the damage batch identified by serial. Any newer
+        damage remains pending.
+      </description>
+      <arg name="serial" type="uint"/>
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+      <arg name="fence" type="fd"/>
+    </request>
   </interface>
 
-  <interface name="vt_shell_window_v1" version="7">
+  <interface name="vt_shell_buffers_v1" version="1">
+    <event name="buffer">
+      <description summary="a scanout target backed by one DMA-BUF">
+        The descriptor backs all planes. Layout contains one to four
+        native-endian uint32 offset and stride pairs in plane order.
+      </description>
+      <arg name="buffer" type="new_id" interface="wl_buffer"/>
+      <arg name="fd" type="fd"/>
+      <arg name="format" type="uint"/>
+      <arg name="modifier_hi" type="uint"/>
+      <arg name="modifier_lo" type="uint"/>
+      <arg name="layout" type="array"/>
+    </event>
+    <event name="done" type="destructor">
+      <description summary="end of buffer allocation">
+        A complete set contains three buffers. Destroy a partial set
+        and fall back to regular presentation.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="vt_shell_window_v1" version="8">
     <description summary="one mapped toplevel">
       Coordinates refer to the top left of XDG window geometry in global
       logical pixels. Position, size and mode each retain their last request
@@ -273,6 +323,7 @@
         Closing the window ends the stream. Buffer access is read-only.
         Version 6 supplies version 2 streams and views. Version 7 supplies
         version 3, which allows the shell to request unchanged content.
+        Version 8 supplies version 4 views with version 2 buffer leases.
       </description>
       <arg name="stream" type="new_id" interface="vt_surface_stream_v1"/>
     </request>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_surface_v1">
-  <interface name="vt_surface_stream_v1" version="3">
+  <interface name="vt_surface_stream_v1" version="4">
     <description summary="read-only content of one mapped window">
       Created from a shell window or a trusted window list handle. The
       initial snapshot and later changes include mapped subsurfaces and
@@ -14,7 +14,7 @@
       <arg name="role" type="uint" enum="vt_surface_view_v1.role"/>
     </event>
   </interface>
-  <interface name="vt_surface_view_v1" version="3">
+  <interface name="vt_surface_view_v1" version="4">
     <enum name="role">
       <entry name="toplevel" value="0"/>
       <entry name="subsurface" value="1"/>
@@ -37,7 +37,9 @@
       <arg name="order" type="uint" summary="back to front within the window"/>
     </event>
     <event name="mapping">
-      <description summary="source rectangle in transformed buffer pixels"/>
+      <description summary="source rectangle in transformed buffer pixels">
+        From version 4, the mapping persists until changed.
+      </description>
       <arg name="x" type="fixed"/>
       <arg name="y" type="fixed"/>
       <arg name="width" type="fixed"/>
@@ -72,7 +74,7 @@
       </description>
     </request>
   </interface>
-  <interface name="vt_surface_buffer_v1" version="1">
+  <interface name="vt_surface_buffer_v1" version="2">
     <description summary="one read-only buffer lease">
       Never write to the supplied storage. DMA-BUFs are shared directly.
       The same DMA-BUF storage ID can recur across frames. Cache imports
@@ -112,5 +114,24 @@
       <arg name="fence" type="fd"/>
     </event>
     <event name="ready"/>
+    <event name="store" since="2">
+      <description summary="register the preceding plane description on this view">
+        Each version 4 view has four slots numbered 0 to 3. Retain the
+        storage description in the specified slot until it is replaced
+        or the view closes. Replacing a slot does not invalidate existing 
+        leases referencing its previous storage.
+
+        Damage, acquisition and release belong to each lease.
+        The descriptors grant no permission to sample outside a live lease.
+      </description>
+      <arg name="slot" type="uint" summary="view-local index from 0 to 3"/>
+    </event>
+    <event name="reuse" since="2">
+      <description summary="use a registered description instead of sending planes">
+        Only the storage is reused. Contents may have changed. A fresh
+        acquire fence can follow before ready.
+      </description>
+      <arg name="slot" type="uint"/>
+    </event>
   </interface>
 </protocol>
