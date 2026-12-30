@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<protocol name="vt_keybinds_v1">
-  <interface name="vt_keybinds_v1" version="1">
+<protocol name="vt_keybinds_v2">
+  <interface name="vt_keybinds_v2" version="1">
     <description summary="global keyboard shortcuts for the active shell">
-      Register shortcuts on the same connection as vt_shell_v1. Each
+      Register shortcuts on the same connection as vt_shell_v2. Each
       registration takes effect immediately and lasts until the binding
       is destroyed or the shell disconnects or relinquishes control.
       Destroying the manager leaves its bindings alive.
@@ -27,13 +27,13 @@
     </enum>
     <request name="destroy" type="destructor"/>
     <request name="bind">
-      <arg name="id" type="new_id" interface="vt_keybind_v1"/>
+      <arg name="id" type="new_id" interface="vt_keybind_v2"/>
       <arg name="keysym" type="uint" summary="XKB keysym, not a keycode"/>
       <arg name="modifiers" type="uint" enum="modifier"/>
     </request>
   </interface>
 
-  <interface name="vt_keybind_v1" version="1">
+  <interface name="vt_keybind_v2" version="1">
     <description summary="one global shortcut">
       The triggering key press and release are consumed. A press fires once,
       without autorepeat. Release follows the triggering key even when the

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<protocol name="vt_shell_v1">
-  <interface name="vt_shell_v1" version="8">
+<protocol name="vt_shell_v2">
+  <interface name="vt_shell_v2" version="1">
     <description summary="manage Vortex windows">
       One shell manages the session. Binding enumerates mapped toplevels,
       including minimized ones. A replacement shell receives the current
@@ -20,7 +20,7 @@
       <entry name="invalid_mode" value="3"/>
       <entry name="invalid_binding" value="4"/>
       <entry name="duplicate_binding" value="5"/>
-      <entry name="role" value="6" since="3"/>
+      <entry name="role" value="6"/>
     </enum>
     <enum name="modifier" bitfield="true">
       <entry name="none" value="0"/>
@@ -32,10 +32,11 @@
     <request name="destroy" type="destructor"/>
     <request name="focus">
       <description summary="select keyboard focus">
-        The last selection wins. Null clears focus. Closed and minimized
-        targets are ignored. The shell can keep its own focus history.
+        The last selection before the final commit wins. Null clears focus. 
+        Closed and minimized targets are ignored. The shell can keep 
+        its own focus history.
       </description>
-      <arg name="window" type="object" interface="vt_shell_window_v1" allow-null="true"/>
+      <arg name="window" type="object" interface="vt_shell_window_v2" allow-null="true"/>
     </request>
     <request name="get_pointer_binding">
       <description summary="register a button and modifier combination">
@@ -43,7 +44,7 @@
         mask must match exactly, ignoring lock keys. Each combination may be
         registered once. A new binding becomes active on the next commit.
       </description>
-      <arg name="id" type="new_id" interface="vt_shell_pointer_binding_v1"/>
+      <arg name="id" type="new_id" interface="vt_shell_pointer_binding_v2"/>
       <arg name="button" type="uint"/>
       <arg name="modifiers" type="uint" enum="modifier"/>
     </request>
@@ -51,14 +52,14 @@
       <arg name="serial" type="uint" summary="client chosen batch identifier"/>
     </request>
     <event name="window">
-      <arg name="window" type="new_id" interface="vt_shell_window_v1"/>
+      <arg name="window" type="new_id" interface="vt_shell_window_v2"/>
     </event>
     <event name="focused">
-      <arg name="window" type="object" interface="vt_shell_window_v1" allow-null="true"/>
+      <arg name="window" type="object" interface="vt_shell_window_v2" allow-null="true"/>
     </event>
     <event name="pointer_focus">
       <description summary="toplevel under the pointer or holding its grab"/>
-      <arg name="window" type="object" interface="vt_shell_window_v1" allow-null="true"/>
+      <arg name="window" type="object" interface="vt_shell_window_v2" allow-null="true"/>
     </event>
     <event name="done">
       <description summary="batch applied">
@@ -67,14 +68,13 @@
       </description>
       <arg name="serial" type="uint"/>
     </event>
-    <event name="output" since="3">
+    <event name="output">
       <description summary="one output available for custom composition">
         Sent for each output before the initial done and on hotplug.
       </description>
-      <arg name="output" type="new_id" interface="vt_shell_output_v1"
-           summary="version 2 for shell version 4, otherwise version 1"/>
+      <arg name="output" type="new_id" interface="vt_shell_output_v2"/>
     </event>
-    <event name="pointer_motion" since="3">
+    <event name="pointer_motion">
       <description summary="pointer in global logical coordinates">
         Sent on motion over a custom output. The shell can use its own
         transforms to hit test and select keyboard focus.
@@ -83,17 +83,18 @@
       <arg name="y" type="fixed"/>
       <arg name="time" type="uint"/>
     </event>
-    <event name="pointer_leave" since="3"/>
+    <event name="pointer_leave"/>
   </interface>
 
-  <interface name="vt_shell_output_v1" version="3">
+  <interface name="vt_shell_output_v2" version="1">
     <description summary="present a shell-composited frame on one output">
       Only the active shell receives these objects. The shell supplies a
       wl_surface with a full-size buffer, using regular Wayland buffer
       attachment, damage, release and synchronization. The first non-null
       buffer replaces the ordinary scene on this output. A null buffer or
       destruction restores the scene. The cursor and session lock remain
-      under compositor control. A wallpaper retains its separate role.
+      under compositor control. A wallpaper connected via vt-background-v2 
+      retains its separate role.
     </description>
     <request name="destroy" type="destructor"/>
     <request name="set_surface">
@@ -123,7 +124,7 @@
     <event name="removed">
       <description summary="output gone, destroy this handle"/>
     </event>
-    <request name="track_damage" since="2">
+    <request name="track_damage">
       <description summary="use the desktop scene for damage and visibility">
         Enable before the first output surface commit. While this output
         displays a shell frame, the compositor tracks the ordinary desktop
@@ -133,7 +134,7 @@
         independent. A shell may opt a window out of occlusion.
       </description>
     </request>
-    <request name="damage" since="2">
+    <request name="damage">
       <description summary="add shell damage in output pixels">
         Clip to the output and accumulate with desktop damage. Use this
         for shell-owned content, animations or an effect with unknown bounds.
@@ -143,7 +144,7 @@
       <arg name="width" type="int"/>
       <arg name="height" type="int"/>
     </request>
-    <request name="ack_damage" since="2">
+    <request name="ack_damage">
       <description summary="acknowledge the batch drawn in the next commit">
         Send before committing the output surface. Only the matching
         serial is consumed, and only on a full-size buffer attachment.
@@ -152,7 +153,7 @@
       </description>
       <arg name="serial" type="uint"/>
     </request>
-    <event name="damage" since="2">
+    <event name="damage">
       <description summary="one batch of changed output pixels">
         Each rectangle is four native-endian signed 32-bit integers in
         x, y, width, height order. The origin is the output's top left.
@@ -162,25 +163,29 @@
       <arg name="serial" type="uint"/>
       <arg name="rectangles" type="array"/>
     </event>
-    <request name="get_buffers" since="3">
-      <description summary="allocate a private set of output targets">
-        Available with vt_shell_v1 version 8. Request once per output size.
-        These are ordinary wl_buffers owned by the shell. Attach them to
-        the output surface, wait for release before reuse and destroy them
-        when replacing the set. Allocation can fail on any output.
+    <request name="get_buffers">
+      <description summary="share the output's scanout buffers">
+        Request once per configured pixel size. Only the first buffer is
+        initially writable. Wait for wl_buffer.release before writing any
+        other buffer or reusing one. Use the buffers only on this output.
+        Redraw the full buffer unless the compositor supplies damage.
+
+        Destroy the buffers and close the descriptors when replacing the
+        set. Destroying the output, its surface or the shell retires the
+        shared storage. Retired buffers cannot be presented again.
       </description>
-      <arg name="set" type="new_id" interface="vt_shell_buffers_v1"/>
+      <arg name="set" type="new_id" interface="vt_shell_buffers_v2"/>
       <arg name="width" type="uint"/>
       <arg name="height" type="uint"/>
     </request>
-    <request name="set_render_fence" since="3">
+    <request name="set_render_fence">
       <description summary="set a sync file for the next output surface commit">
         The next commit must attach a DMA-BUF. Do not combine with other
         explicit synchronization mechanisms.
       </description>
       <arg name="fence" type="fd"/>
     </request>
-    <request name="present" since="3">
+    <request name="present">
       <description summary="replace only the output image for a damage batch">
         After an initial full-size commit, replace only the current output
         image with a full-size DMA-BUF and a sync file. This implicitly
@@ -193,7 +198,7 @@
     </request>
   </interface>
 
-  <interface name="vt_shell_buffers_v1" version="1">
+  <interface name="vt_shell_buffers_v2" version="1">
     <event name="buffer">
       <description summary="a scanout target backed by one DMA-BUF">
         The descriptor backs all planes. Layout contains one to four
@@ -214,7 +219,7 @@
     </event>
   </interface>
 
-  <interface name="vt_shell_window_v1" version="8">
+  <interface name="vt_shell_window_v2" version="1">
     <description summary="one mapped toplevel">
       Coordinates refer to the top left of XDG window geometry in global
       logical pixels. Position, size and mode each retain their last request
@@ -303,36 +308,33 @@
         Destroy this handle. A remap creates a new handle.
       </description>
     </event>
-    <event name="identifier" since="2">
+    <event name="identifier">
       <description summary="identifier shared with window observers">
         Sent once before the initial geometry and state. The identifier
         matches ext_foreign_toplevel_handle_v1 for this mapping.
       </description>
       <arg name="identifier" type="string"/>
     </event>
-    <event name="metadata" since="2">
+    <event name="metadata">
       <description summary="application identity and window title">
         Sent before the initial state and whenever either value changes.
       </description>
       <arg name="app_id" type="string"/>
       <arg name="title" type="string"/>
     </event>
-    <request name="get_surfaces" since="3">
+    <request name="get_surfaces">
       <description summary="subscribe to the mapped surface tree">
         The stream belongs to this window handle. Destroy it to unsubscribe.
         Closing the window ends the stream. Buffer access is read-only.
-        Version 6 supplies version 2 streams and views. Version 7 supplies
-        version 3, which allows the shell to request unchanged content.
-        Version 8 supplies version 4 views with version 2 buffer leases.
       </description>
-      <arg name="stream" type="new_id" interface="vt_surface_stream_v1"/>
+      <arg name="stream" type="new_id" interface="vt_surface_stream_v2"/>
     </request>
-    <enum name="occlusion" bitfield="true" since="4">
+    <enum name="occlusion" bitfield="true">
       <entry name="normal" value="0" summary="use ordinary scene visibility"/>
       <entry name="no_coverage" value="1" summary="do not hide surfaces behind this tree"/>
       <entry name="unfiltered" value="2" summary="always deliver this tree's content"/>
     </enum>
-    <request name="set_occlusion" since="4">
+    <request name="set_occlusion">
       <description summary="override the window tree's visibility rules">
         Staged until the shell commit. No coverage keeps underlying
         changes visible. Unfiltered also bypasses visibility filtering
@@ -341,7 +343,7 @@
       </description>
       <arg name="flags" type="uint" enum="occlusion"/>
     </request>
-    <request name="set_projection" since="4">
+    <request name="set_projection">
       <description summary="supply conservative bounds for custom geometry">
         Staged until the shell commit. Bounds cover the entire projected
         window tree in global logical pixels. Any change to that tree
@@ -354,7 +356,7 @@
       <arg name="width" type="int"/>
       <arg name="height" type="int"/>
     </request>
-    <request name="set_opaque_region" since="5">
+    <request name="set_opaque_region">
       <description summary="override the toplevel's opaque coverage">
         The region is copied on request and applied on the next shell
         commit. It replaces the toplevel's coverage on tracked outputs.
@@ -368,7 +370,7 @@
       <arg name="region" type="object" interface="wl_region" allow-null="true"/>
     </request>
   </interface>
-  <interface name="vt_shell_pointer_binding_v1" version="1">
+  <interface name="vt_shell_pointer_binding_v2" version="1">
     <description summary="button events reserved for the shell">
       A matched press and its release are consumed by the compositor. The
       shell chooses the action. The window is the toplevel under the pointer
@@ -388,18 +390,18 @@
     <event name="pressed">
       <arg name="serial" type="uint"/>
       <arg name="time" type="uint" summary="input timestamp in milliseconds"/>
-      <arg name="window" type="object" interface="vt_shell_window_v1" allow-null="true"/>
+      <arg name="window" type="object" interface="vt_shell_window_v2" allow-null="true"/>
       <arg name="x" type="fixed"/>
       <arg name="y" type="fixed"/>
-      <arg name="modifiers" type="uint" enum="vt_shell_v1.modifier"/>
+      <arg name="modifiers" type="uint" enum="vt_shell_v2.modifier"/>
     </event>
     <event name="released">
       <arg name="serial" type="uint"/>
       <arg name="time" type="uint" summary="input timestamp in milliseconds"/>
-      <arg name="window" type="object" interface="vt_shell_window_v1" allow-null="true"/>
+      <arg name="window" type="object" interface="vt_shell_window_v2" allow-null="true"/>
       <arg name="x" type="fixed"/>
       <arg name="y" type="fixed"/>
-      <arg name="modifiers" type="uint" enum="vt_shell_v1.modifier"/>
+      <arg name="modifiers" type="uint" enum="vt_shell_v2.modifier"/>
     </event>
     <event name="cancelled"/>
   </interface>

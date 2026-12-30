@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<protocol name="vt_window_list_v1">
-  <interface name="vt_window_list_v1" version="3">
+<protocol name="vt_window_list_v2">
+  <interface name="vt_window_list_v2" version="1">
     <description summary="observe mapped windows without managing them">
       The list is available to trusted clients. Subscribe once to receive
       the initial snapshot and subsequent changes. Window creation, identity
@@ -22,18 +22,18 @@
       <arg name="events" type="uint" enum="event_mask"/>
     </request>
     <event name="window">
-      <arg name="window" type="new_id" interface="vt_window_info_v1"/>
+      <arg name="window" type="new_id" interface="vt_window_info_v2"/>
       <arg name="identifier" type="string" summary="opaque ID shared with the shell and foreign toplevel list"/>
     </event>
     <event name="focused">
-      <arg name="window" type="object" interface="vt_window_info_v1" allow-null="true"/>
+      <arg name="window" type="object" interface="vt_window_info_v2" allow-null="true"/>
     </event>
     <event name="done">
       <description summary="initial snapshot complete"/>
     </event>
   </interface>
 
-  <interface name="vt_window_info_v1" version="3">
+  <interface name="vt_window_info_v2" version="1">
     <description summary="read-only information for one mapping">
       Destroy the handle after closed. A remap creates a new handle and ID.
     </description>
@@ -61,13 +61,12 @@
       <description summary="initial fields for this window have been sent"/>
     </event>
     <event name="closed"/>
-    <request name="get_surfaces" since="2">
+    <request name="get_surfaces">
       <description summary="subscribe to the mapped surface tree">
         The stream belongs to this window handle. Destroy it to unsubscribe.
         Closing the window ends the stream. Buffer access is read-only.
-        At version 3 and later, streams and views support version 2.
       </description>
-      <arg name="stream" type="new_id" interface="vt_surface_stream_v1"/>
+      <arg name="stream" type="new_id" interface="vt_surface_stream_v2"/>
     </request>
   </interface>
 </protocol>
