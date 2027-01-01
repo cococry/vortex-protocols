@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_shell_v2">
-  <interface name="vt_shell_v2" version="1">
+  <interface name="vt_shell_v2" version="2">
     <description summary="manage Vortex windows">
       One shell manages the session. Binding enumerates mapped toplevels,
       including minimized ones. A replacement shell receives the current
@@ -219,7 +219,7 @@
     </event>
   </interface>
 
-  <interface name="vt_shell_window_v2" version="1">
+  <interface name="vt_shell_window_v2" version="2">
     <description summary="one mapped toplevel">
       Coordinates refer to the top left of XDG window geometry in global
       logical pixels. Position, size and mode each retain their last request

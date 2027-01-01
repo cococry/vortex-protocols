@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="vt_surface_v2">
-  <interface name="vt_surface_stream_v2" version="1">
+  <interface name="vt_surface_stream_v2" version="2">
     <description summary="read-only content of one mapped window">
       Created from a shell window or a trusted window list handle. The
       initial snapshot and later changes include mapped subsurfaces and
@@ -14,7 +14,7 @@
       <arg name="role" type="uint" enum="vt_surface_view_v2.role"/>
     </event>
   </interface>
-  <interface name="vt_surface_view_v2" version="1">
+  <interface name="vt_surface_view_v2" version="2">
     <enum name="role">
       <entry name="toplevel" value="0"/>
       <entry name="subsurface" value="1"/>
@@ -74,14 +74,15 @@
       </description>
     </request>
   </interface>
-  <interface name="vt_surface_buffer_v2" version="1">
+  <interface name="vt_surface_buffer_v2" version="2">
     <description summary="one read-only buffer lease">
       Never write to the supplied storage. DMA-BUFs are shared directly.
       The same DMA-BUF storage ID can recur across frames. Cache imports
       by ID, but only sample the storage while holding a current lease.
       Wait for the acquire fence if supplied and finish all reads before
-      releasing the lease. SHM content is a sealed snapshot. The format is
-      a DRM fourcc for DMA-BUF and a wl_shm format for SHM.
+      releasing the lease. SHM is either a sealed snapshot or a region of a
+      live pool. The format is a DRM fourcc for DMA-BUF and a wl_shm format
+      for SHM.
     </description>
     <request name="destroy" type="destructor"/>
     <request name="release_fence">
@@ -132,6 +133,28 @@
         acquire fence can follow before ready.
       </description>
       <arg name="slot" type="uint"/>
+    </event>
+    <event name="shm_pool" since="2">
+      <description summary="register a producer's SHM pool on this view">
+        Only the active shell can receive a pool. Map it read-only and
+        protect reads against concurrent truncation. A store event follows
+        with the slot for this pool. A larger pool gets a new description.
+      </description>
+      <arg name="fd" type="fd"/>
+      <arg name="pool_size" type="uint"/>
+    </event>
+    <event name="shm_region" since="2">
+      <description summary="borrow pixels from a registered pool">
+        This event selects a pool slot in place of reuse. The buffer starts
+        at offset and ends after the last pixel of the last row, excluding
+        trailing padding. Only read this buffer while holding its lease.
+      </description>
+      <arg name="slot" type="uint"/>
+      <arg name="offset" type="uint"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="stride" type="uint"/>
+      <arg name="format" type="uint"/>
     </event>
   </interface>
 </protocol>
